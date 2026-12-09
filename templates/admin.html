@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель — Умная кухня</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background: #f4f5f7; color: #222; margin: 0; padding: 25px; }
+        .wrap { max-width: 820px; margin: 0 auto; }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card { background: #fff; padding: 20px; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+        .row { display: flex; gap: 10px; margin-bottom: 10px; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        button, .btn { background: #d9534f; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; text-decoration: none; font-weight: bold; font-size: 14px; }
+        .item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="top">
+        <h1 style="margin:0;">Панель Администратора</h1>
+        <a href="/" class="btn">← На сайт пользователя</a>
+    </div>
+
+    <div class="card">
+        <h3>1. Добавить новый рецепт</h3>
+        <form method="post">
+            <input type="hidden" name="action" value="add_rec">
+            <input name="name" placeholder="Название блюда (напр. Борщ)" style="margin-bottom:10px;" required>
+            <div class="row">
+                <select name="cat_id">{% for c in cats %}<option value="{{ c['id_Категории'] }}">{{ c['Название'] }}</option>{% endfor %}</select>
+                <select name="diff"><option>Легко</option><option>Средне</option><option>Сложно</option></select>
+                <input type="number" name="portions" value="2">
+            </div>
+            <textarea name="ings_text" rows="3" style="margin-bottom:10px;" placeholder="Ингредиенты (каждый с новой строки через тире):&#10;Свекла - 100&#10;Морковь - 200" required></textarea>
+            <textarea name="inst" rows="2" style="margin-bottom:10px;" placeholder="Инструкция приготовления..."></textarea>
+            <button style="width:100%;">Сохранить рецепт в базу</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>2. Категории блюд</h3>
+        <form method="post" class="row">
+            <input type="hidden" name="action" value="add_cat">
+            <input name="name" placeholder="Новая категория" required>
+            <button style="width:180px;">Добавить</button>
+        </form>
+        {% for c in cats %}
+        <div class="item"><span>{{ c['Название'] }}</span><form method="post" style="margin:0;"><input type="hidden" name="action" value="del_cat"><input type="hidden" name="id" value="{{ c['id_Категории'] }}"><button style="padding:4px 10px; font-size:12px;">Удалить</button></form></div>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <h3>3. Все рецепты в базе</h3>
+        {% for r in recipes %}
+        <div class="item"><span><b>{{ r['Название'] }}</b> ({{ r['cat_name'] }})</span><form method="post" style="margin:0;"><input type="hidden" name="action" value="del_rec"><input type="hidden" name="id" value="{{ r['id_Рецепта'] }}"><button style="padding:4px 10px; font-size:12px;">Удалить</button></form></div>
+        {% endfor %}
+    </div>
+</div>
+</body>
+</html>

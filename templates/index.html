@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Умная кухня</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; background: #f4f5f7; color: #222; margin: 0; padding: 25px; }
+        .wrap { max-width: 820px; margin: 0 auto; }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card { background: #fff; padding: 20px; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+        .auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        h1 { margin: 0; color: #d9534f; font-size: 26px; }
+        h3 { margin: 0 0 12px 0; font-size: 17px; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        input, select { padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+        button, .btn { background: #d9534f; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; text-decoration: none; font-weight: bold; font-size: 14px; }
+        .btn-gray { background: #e9ecef; color: #333; }
+        .badge { background: #ffeaea; color: #d9534f; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; margin-right: 6px; }
+        .tag { background: #eef6ff; color: #084298; border: 1px solid #b6d4fe; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; }
+        .ing { background: #f8f9fa; padding: 10px 14px; border-radius: 8px; margin: 10px 0; font-size: 14px; }
+        .err { background: #ffeaea; color: #c9302c; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="top">
+        <h1>Умная кухня</h1>
+        {% if role == 'user' and current_user %}
+        <div class="row">
+            <span style="font-weight:bold;">Пользователь: {{ current_user['name'] }}</span>
+            <form method="post" style="margin:0;"><input type="hidden" name="action" value="logout"><button class="btn-gray">Выйти</button></form>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+    {% if not role %}
+    <!-- ДВЕ ОТДЕЛЬНЫЕ ПЛАШКИ ВХОДА -->
+    <div class="auth-grid">
+        <div class="card">
+            <h3>Вход для пользователя</h3>
+            <form method="post">
+                <input type="hidden" name="action" value="login_user">
+                <select name="user_id">
+                    {% for u in users %}<option value="{{ u['id_Пользователя'] }}">{{ u['name'] }}</option>{% endfor %}
+                </select>
+                <input type="password" name="password" placeholder="Пароль пользователя (введите: 1234)" required>
+                <button style="width:100%;">Войти как пользователь</button>
+            </form>
+            <details style="margin-top:12px;">
+                <summary style="cursor:pointer; color:#d9534f; font-size:13px; font-weight:bold;">+ Регистрация нового пользователя</summary>
+                <form method="post" style="margin-top:10px;">
+                    <input type="hidden" name="action" value="register_user">
+                    <input name="name" placeholder="Ваше имя" required>
+                    <input type="email" name="email" placeholder="Email" required>
+                    <button class="btn-gray" style="width:100%;">Зарегистрироваться и войти</button>
+                </form>
+            </details>
+        </div>
+
+        <div class="card">
+            <h3>Вход для администратора</h3>
+            <p style="color:#666; font-size:13px; margin-top:0;">Управление базой рецептов, категориями и составом ингредиентов.</p>
+            <form method="post">
+                <input type="hidden" name="action" value="login_admin">
+                <input type="password" name="admin_password" placeholder="Пароль администратора (введите: admin)" required>
+                <button class="btn-gray" style="width:100%;">Войти в панель админа</button>
+            </form>
+        </div>
+    </div>
+
+    {% elif role == 'user' %}
+    <!-- КАБИНЕТ ПОЛЬЗОВАТЕЛЯ (БЕЗ КНОПКИ АДМИНА) -->
+    <div class="card">
+        <h3>1. Подбор блюда по моим продуктам (введите продукт и количество)</h3>
+        <form method="post" class="row">
+            <input type="hidden" name="action" value="add_fridge">
+            <input name="ing_name" placeholder="Продукт (напр. Яйцо, Картофель, Молоко)" style="flex:2; margin:0;" required>
+            <input type="number" name="amount" placeholder="Кол-во (напр. 2 или 200)" style="flex:1; margin:0;" required>
+            <button>+ Добавить</button>
+        </form>
+        {% if fridge %}
+        <div class="row" style="margin-top: 12px;">
+            {% for k, v in fridge.items() %}<span class="tag">{{ k }}: {{ v }}</span>{% endfor %}
+            <form method="post" style="margin:0;"><input type="hidden" name="action" value="clear_fridge"><button class="btn-gray" style="padding: 5px 10px;">Очистить</button></form>
+            <a href="/?strict={{ '0' if request.args.get('strict')=='1' else '1' }}" class="btn {{ '' if request.args.get('strict')=='1' else 'btn-gray' }}" style="padding: 5px 12px; font-size: 13px;">
+                {{ 'Режим: Строго на весь рецепт ✓' if request.args.get('strict')=='1' else 'Режим: Содержит мои продукты' }}
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <form method="get" class="row">
+            <select name="cat" onchange="this.form.submit()" style="flex:1; margin:0;"><option value="">Все категории</option>{% for c in cats %}<option value="{{ c['id_Категории'] }}" {% if request.args.get('cat')==c['id_Категории']|string %}selected{% endif %}>{{ c['Название'] }}</option>{% endfor %}</select>
+            <select name="diff" onchange="this.form.submit()" style="flex:1; margin:0;"><option value="">Любая сложность</option><option>Легко</option><option>Средне</option><option>Сложно</option></select>
+            <button name="fav" value="1">❤️ Избранное</button>
+            {% if request.args.get('cat') or request.args.get('diff') or request.args.get('fav') %}
+            <a href="/" class="btn btn-gray">Сбросить фильтры</a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% for r in recipes %}
+    <div class="card">
+        <div><span class="badge">{{ r['cat_name'] }}</span> <span class="badge" style="background:#eef2ff;color:#3b5bdb;">{{ r['Сложность'] }}</span></div>
+        <h2 style="margin: 8px 0; color:#222;">{{ r['Название'] }}</h2>
+        <div style="color:#666; font-size:13px;">Порций: {{ r['Кол_во_порций'] }}</div>
+        <div class="ing"><b>Состав:</b> {% for i in r['ings'] %}{{ i['Название'] }} — {{ i['Количество'] }} {{ i['Единица_измерения'] }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+        <p>{{ r['Инструкция'] }}</p>
+        <form method="post"><input type="hidden" name="action" value="fav"><input type="hidden" name="recipe_id" value="{{ r['id_Рецепта'] }}">
+            <button class="{% if r['id_Рецепта'] not in favs %}btn-gray{% endif %}">❤️ {% if r['id_Рецепта'] in favs %}В избранном{% else %}В избранное{% endif %}</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="card" style="text-align:center; color:#666;">Подходящих блюд не найдено. Попробуйте изменить список продуктов или сбросить фильтры.</div>
+    {% endfor %}
+    {% endif %}
+</div>
+</body>
+</html>
